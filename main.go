@@ -36,9 +36,10 @@ func main() {
 			app,
 		},
 		// By default closing the window shuts down Wails unless configured otherwise.
-		// For a daemon app, you'd implement Tray functionality using options.Tray and hide to it.
-		// Using Wails v2: HideWindowOnClose hides rather than exiting.
-		HideWindowOnClose: true,
+		// Since we cannot run a separate raw GTK-based systray loop safely with Wails on Linux,
+		// we disable HideWindowOnClose to allow the user to properly exit the app by closing the window,
+		// otherwise they would have no way to open it again or shut down the background trackers cleanly.
+		HideWindowOnClose: false,
 		Linux: &linux.Options{
 			Icon:                icon,
 			WindowIsTranslucent: false,

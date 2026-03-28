@@ -15,7 +15,6 @@ import (
 	"linux-desktop-app/core/models"
 	"linux-desktop-app/core/trackers"
 
-	"github.com/getlantern/systray"
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
@@ -39,8 +38,6 @@ func NewApp() *App {
 // so we can call the runtime methods
 func (a *App) startup(ctx context.Context) {
 	a.ctx = ctx
-	// Using a separate context for goroutines so we can cancel them explicitly
-	// during systray shutdown if needed, though wails context is fine too.
 	routineCtx, cancel := context.WithCancel(context.Background())
 	a.cancel = cancel
 
@@ -70,47 +67,6 @@ func (a *App) startup(ctx context.Context) {
 	// Start Alert Handler Routine
 	a.wg.Add(1)
 	go a.handleAlerts(routineCtx)
-
-	// Start Systray
-	go a.setupSystray()
-}
-
-// setupSystray initializes the system tray icon using getlantern/systray
-func (a *App) setupSystray() {
-	systray.Run(func() {
-		systray.SetTitle("SecDashboard")
-		systray.SetTooltip("Linux SecDashboard is running")
-
-		// Typically we would use an icon bytes here, but for simplicity text works on some DEs,
-		// or we can set an empty icon. The Wails icon is passed in main.go
-		if len(icon) > 0 {
-			systray.SetIcon(icon)
-		}
-
-		mShow := systray.AddMenuItem("Show Dashboard", "Open the UI dashboard")
-		mQuit := systray.AddMenuItem("Quit", "Quit the whole app")
-
-		go func() {
-			for {
-				select {
-				case <-mShow.ClickedCh:
-					// Show the window using Wails runtime
-					if a.ctx != nil {
-						runtime.WindowShow(a.ctx)
-					}
-				case <-mQuit.ClickedCh:
-					// Fully quit Wails
-					if a.ctx != nil {
-						runtime.Quit(a.ctx)
-					}
-					systray.Quit()
-					return
-				}
-			}
-		}()
-	}, func() {
-		// onExit
-	})
 }
 
 // emitSudoDBusNotification executes notify-send as the logged in user to bypass root DBus issues
